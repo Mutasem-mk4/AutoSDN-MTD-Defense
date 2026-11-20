@@ -4,6 +4,14 @@ AutoSDN-MTD explores moving target defense for software-defined networks. The RD
 
 The three defense strategies are decoy redirection, IP mutation, and path rerouting. Rule-based strategy selection runs locally. The optional LLM adapter produces an intent and leaves rule generation and verification to the deterministic components.
 
+## Project handoff
+
+- [Working instructions](AGENTS.md)
+- [Project history](PROJECT_HISTORY.md)
+- [Architecture](ARCHITECTURE.md)
+- [Current status and next steps](CURRENT_STATUS.md)
+- [Reviewed technical conversation excerpts](CODEX_HISTORY/README.md)
+
 ## Run the local simulation
 
 Use Python 3.12 and `uv` from the repository root.
