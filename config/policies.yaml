@@ -1,0 +1,100 @@
+# AutoSDN-MTD: Quality & Verification Agent (QVA) Invariant Policies
+# ====================================================================
+# These sections contain enforced constraints and requested, unimplemented
+# settings. Validation alone does not mean enforcement; see
+# docs/engineering/policy-coverage-2026-11-01.md for every field's scope.
+# QVA gates controller admission; AEA records decisions and outcomes.
+
+version: "1.0"
+policy_engine: "qva_invariants"
+
+policies:
+  # Rule 1: Protected Resources Isolation
+  # Critical infrastructure endpoints and control subnets must never be mutated or disrupted.
+  protected_resources:
+    enabled: true
+    rule_id: "POL-001"
+    severity: "CRITICAL"
+    description: "Reject protected-address references and modeled management forwarding changes; not a general availability guarantee."
+    protected_hosts:
+      - "10.0.1.100"       # Primary Out-of-Band Management Host
+    protected_subnets:
+      - "10.0.0.0/24"      # Control Plane Management Network
+      - "192.168.100.0/24" # SDN Out-of-Band Infrastructure
+    exempt_switch_ports:
+      # Legacy name: these are service-port numbers, not physical switch ports.
+      # No service-port exemption mechanism is implemented.
+      - 6633               # OpenFlow Legacy Port
+      - 6653               # OpenFlow IANA Port
+      - 8080               # Ryu REST API Port
+      - 22                 # SSH Management Port
+    enforcement_action: "REJECT"
+
+  # Rule 2: Blast Radius Limitation
+  # Limits the spatial impact footprint of an MTD reconfiguration.
+  blast_radius:
+    enabled: true
+    rule_id: "POL-002"
+    severity: "HIGH"
+    description: "Constrains the maximum perimeter of hosts and flows impacted by a single mutation cycle."
+    max_affected_hosts: 3
+    max_affected_flows: 10
+    max_affected_switches: 2 # Distinct rule-hosting switches in active + candidate state, not transit hops.
+    # Requested constraint only; coverage denominator/enforcement are undefined.
+    max_subnet_coverage_percent: 25.0
+    enforcement_action: "REJECT"
+
+  # Rule 3: Legitimate Session Preservation
+  # Active, non-adversarial connections must not be broken during IP or port shuffling.
+  session_preservation:
+    enabled: true
+    rule_id: "POL-003"
+    severity: "HIGH"
+    description: "Modeled legitimate host-pair forwarding is checked; TCP continuity, session-age limits and graceful drain are not implemented."
+    min_session_age_seconds: 5.0
+    max_disrupted_sessions: 1
+    allow_graceful_drain: true
+    drain_timeout_seconds: 15.0
+    preserve_established_tcp: true
+    enforcement_action: "REJECT"
+
+  # Rule 4: Mutation Rate Limiting
+  # Prevents control plane thrashing, route oscillation, and switch TCAM burnout.
+  mutation_rate_limit:
+    enabled: true
+    rule_id: "POL-004"
+    severity: "HIGH"
+    description: "Controller enforces a rolling-minute admission budget; cooldown, burst and minimum spacing settings are not implemented."
+    max_mutations_per_minute: 3
+    cooldown_period_seconds: 30.0
+    burst_allowance: 2
+    min_interval_between_mutations_seconds: 10.0
+    enforcement_action: "THROTTLE"
+
+  # Rule 5: OpenFlow Forwarding & Invariant Validation
+  # Ensures topological reachability, absence of forwarding loops, and no unauthorized drops.
+  flow_validation:
+    enabled: true
+    rule_id: "POL-005"
+    severity: "CRITICAL"
+    description: "Validate the modeled IPv4 rule language and host-pair outcomes; no external controller-path or TCP-state guarantee."
+    disallow_global_drops: true       # Hard drop rules prohibited unless targeted at confirmed malicious IP
+    disallow_routing_loops: true      # Graph cycle detection on computed forwarding paths
+    ensure_controller_reachable: true # Flow table must preserve in-band/out-of-band path to Ryu DPID
+    enforce_bidirectional_paths: true # Forward and reverse flows must be syntactically valid
+    max_hop_count: 8
+    enforcement_action: "REJECT"
+
+  # Rule 6: Fail-Closed Default Invariant
+  # In any ambiguous, unverified, or anomalous state, maintain existing network configuration.
+  fail_closed:
+    enabled: true
+    rule_id: "POL-006"
+    severity: "CRITICAL"
+    description: "Reject unverified admission; partial effects require ownership compensation and uncertain cleanup quarantines admission."
+    preserve_current_state_on_error: true
+    rollback_on_failure: true
+    alert_security_operator: true # Requested only; no operator-delivery channel implemented.
+    log_diagnostic_dump: true     # Requested only; no flag-controlled diagnostic dump implemented.
+    fallback_strategy: "maintain_active_flows"
+    enforcement_action: "ABORT_AND_LOG"

@@ -1,0 +1,135 @@
+# AutoSDN-MTD: Global System Configuration
+# ============================================
+
+system:
+  environment: "development"
+  log_level: "INFO"
+  seed: 42
+  audit:
+    db_path: "./data/audit/audit.db"
+    enable_wal_mode: true
+    retention_days: 30
+
+telemetry:
+  sources:
+    - name: "zeek"
+      enabled: true
+      log_path: "./data/telemetry/zeek"
+      log_files:
+        - "conn.log"
+        - "notice.log"
+        - "weird.log"
+    - name: "suricata"
+      enabled: true
+      eve_json_path: "./data/telemetry/suricata/eve.json"
+    - name: "ryu_flow_stats"
+      enabled: true
+      poll_interval_seconds: 5.0
+
+  window:
+    realtime_window_seconds: 10.0
+    batch_aggregation_seconds: 30.0
+    slide_interval_seconds: 2.0
+    min_packets_for_analysis: 5
+
+  thresholds:
+    syn_ratio_warning: 0.60
+    syn_ratio_critical: 0.85
+    port_entropy_threshold: 3.2
+    connection_rate_per_sec: 15.0
+
+agents:
+  orchestration:
+    framework: "langgraph"
+    recursion_limit: 25
+    checkpoint_enabled: true
+    state_ttl_seconds: 3600
+
+  llm:
+    provider: "anthropic"
+    model_name: "claude-3-5-sonnet-20241022"
+    temperature: 0.1
+    max_tokens: 2048
+    request_timeout_seconds: 30.0
+    max_retries: 3
+    retry_delay_seconds: 2.0
+
+  rda: # Reconnaissance Detection Agent
+    enabled: true
+    confidence_threshold: 0.70
+    alert_suppression_cooldown_seconds: 15.0
+    include_raw_features: true
+
+  msa: # MTD Strategy Agent
+    enabled: true
+    strategy_preference: "hybrid" # proactive, reactive, hybrid
+    shuffle_pool_subnet: "10.0.3.0/24"
+    decoy_prefix: "10.0.99."
+    cost_weight_factor: 0.3
+    entropy_target: 4.5
+
+  qva: # Quality & Verification Agent
+    enabled: true
+    strict_mode: true
+    policy_file: "config/policies.yaml"
+    max_verification_duration_ms: 1500
+
+  aea: # Action Execution Agent
+    enabled: true
+    execution_timeout_seconds: 10.0
+    verify_flow_installation: true
+    max_flow_batch_size: 20
+    rollback_on_failure: true
+
+controller:
+  host: "localhost"
+  port: 8080
+  protocol: "http"
+  api_prefix: "/stats"
+  openflow_version: "1.3"
+  default_table_id: 0
+  priority:
+    default_forwarding: 1000
+    mtd_mutation: 2000
+    honeypot_redirect: 3000
+    hard_drop: 4000
+  flow_timeouts:
+    idle_timeout_seconds: 30
+    hard_timeout_seconds: 60
+  switches:
+    expected_dpid_count: 2
+    dpid_list:
+      - 1
+      - 2
+
+message_bus:
+  # Illustrative topology only; MessageBus requires an explicit private URL.
+  # No settings loader connects this block to the defensive runner.
+  provider: "rabbitmq"
+  host: "localhost"
+  port: 5672
+  virtual_host: "/"
+  prefetch_count: 10
+  exchanges:
+    telemetry: "autosdn.telemetry.topic"
+    agent_events: "autosdn.agents.topic"
+  queues:
+    rda_inbox: "autosdn.queue.rda"
+    msa_inbox: "autosdn.queue.msa"
+    qva_inbox: "autosdn.queue.qva"
+    aea_inbox: "autosdn.queue.aea"
+    audit_events: "autosdn.queue.audit"
+
+evaluation:
+  benchmark_duration_seconds: 300
+  sampling_interval_seconds: 1.0
+  performance_thresholds:
+    max_end_to_end_latency_ms: 50.0
+    max_control_plane_delay_ms: 250.0
+    max_packet_loss_percent: 1.0
+    min_reconnaissance_delay_multiplier: 3.0
+  export:
+    results_dir: "./data/evaluation"
+    generate_charts: true
+    export_json: true
+    export_csv: true

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoSDN-MTD | مختبر الشبكة</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#scenario">انتقل إلى إعداد التجربة</a>
+  <header class="app-header">
+    <div class="identity" dir="ltr">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 10H32L20 31Z"/><circle cx="8" cy="10" r="4"/><circle cx="32" cy="10" r="4"/><circle cx="20" cy="31" r="4"/></svg>
+      <div><strong>AutoSDN<span>-MTD</span></strong><p dir="rtl">مختبر الشبكة التفاعلي</p></div>
+    </div>
+    <div class="header-actions">
+      <a href="/live">حالة المختبر الحي</a>
+      <span class="model-badge">محاكاة النموذج</span>
+      <button id="export" class="quiet" disabled>تنزيل التقرير <span aria-hidden="true">↓</span></button>
+      <button id="reset" class="quiet">تجربة جديدة</button>
+    </div>
+  </header>
+
+  <div class="scope-note"><strong>مختبر تعليمي محلي.</strong> المسارات والقواعد محسوبة من كود المشروع. مصدر التهديد افتراضي، والحزم مرئية توضيحية؛ لا يتم إرسالها إلى شبكة جهازك.</div>
+  <div id="error" class="error-banner" role="alert" hidden></div>
+
+  <main>
+    <div class="workspace">
+      <section class="network-pane" aria-labelledby="network-title">
+        <div class="pane-heading">
+          <div><h1 id="network-title">الشبكة</h1><span class="subtle" id="network-summary">تحميل نموذج الشبكة…</span></div>
+          <div class="canvas-tools" aria-label="عرض الشبكة">
+            <label class="check-label"><input id="ports" type="checkbox"> أرقام المنافذ</label>
+            <button id="zoom-in" class="icon-button" aria-label="تكبير الشبكة">+</button>
+            <button id="zoom-out" class="icon-button" aria-label="تصغير الشبكة">−</button>
+            <button id="zoom-reset" class="quiet small">ملاءمة</button>
+          </div>
+        </div>
+        <div class="network-canvas" id="canvas">
+          <div class="canvas-state"><span class="state-dot"></span><span id="state-label">خط الأساس</span></div>
+          <svg id="network" viewBox="0 0 1060 700" role="group" aria-label="شبكة من ثلاثة محولات وتسعة أجهزة. اختر جهازًا لفحصه.">
+            <g id="links"></g><g id="route"></g><g id="nodes"></g>
+            <g id="packet-marker" hidden aria-hidden="true"><circle r="12"/><path d="M-5-3H5V4H-5Z M-5-3L0 1L5-3"/></g>
+          </svg>
+          <div class="legend" aria-label="دلالات الألوان"><span class="legend-attacker">مصدر التهديد</span><span class="legend-decoy">طُعم</span><span class="legend-protected">إدارة محمية</span><span class="legend-route">مسار الحزمة المحددة</span></div>
+        </div>
+
+        <section class="packet-console" aria-labelledby="packet-title">
+          <div class="console-heading"><h2 id="packet-title">تجربة حزمة</h2><div class="segmented" aria-label="مقارنة المسارات"><button id="view-before" aria-pressed="false">قبل الدفاع</button><button id="view-after" aria-pressed="true">الحالة الحالية</button></div></div>
+          <div class="probe-controls">
+            <label>من <select id="probe-source" aria-label="مصدر الحزمة"></select></label>
+            <span class="direction-symbol" aria-hidden="true">←</span>
+            <label>إلى <select id="probe-target" aria-label="وجهة الحزمة"></select></label>
+            <button id="send" class="primary" disabled>إرسال حزمة</button>
+          </div>
+          <div class="probe-shortcuts"><span>جرّب:</span><button id="probe-attacker" class="text-button">المهاجم</button><button id="probe-legitimate" class="text-button">مستخدم شرعي</button><button id="probe-vip" class="text-button" disabled>العنوان الافتراضي VIP</button></div>
+          <div class="trace-result"><span id="packet-outcome" role="status">اختر مسارًا وجرّب إرسال حزمة.</span><button id="reverse" class="quiet small" disabled aria-pressed="false">عرض الرد</button></div>
+          <ol id="hop-log" class="hop-log" dir="ltr" aria-label="قفزات الحزمة"></ol>
+          <div class="playback"><button id="play" class="icon-button" aria-label="تشغيل حركة الحزمة" disabled>▶</button><button id="step" class="quiet small" disabled>خطوة واحدة</button><span id="step-label" class="subtle"></span><span class="animation-note">الحركة توضيحية، ليست قياسًا للزمن.</span></div>
+          <dl class="packet-headers"><div><dt>العناوين عند الإرسال</dt><dd id="headers-before" dir="ltr">—</dd></div><div><dt>العناوين عند الوصول</dt><dd id="headers-after" dir="ltr">—</dd></div></dl>
+        </section>
+      </section>
+
+      <aside class="scenario-pane" id="scenario" aria-labelledby="scenario-title">
+        <div class="section-title"><span class="section-index">01</span><h2 id="scenario-title">إعداد التجربة</h2></div>
+        <p class="intro">اختر مصدرًا افتراضيًا للتهديد، ثم شاهد كيف يتغيّر تعامُل الشبكة معه.</p>
+        <label>مصدر التهديد <select id="attacker" aria-label="مصدر التهديد"></select></label>
+        <label>الهدف <select id="target" aria-label="هدف التهديد"></select></label>
+        <label>استراتيجية الدفاع
+          <select id="strategy">
+            <option value="decoy_redirect">تحويل إلى طُعم · Decoy redirect</option>
+            <option value="ip_mutation">عنوان افتراضي · IP mutation</option>
+            <option value="path_reroute">تغيير المسار · Path reroute</option>
+          </select>
+        </label>
+        <p id="strategy-description" class="strategy-description"></p>
+        <div class="field-row"><label>مدة الدفاع <select id="ttl"><option value="30">30 ثانية</option><option value="120" selected>120 ثانية</option><option value="300">300 ثانية</option></select></label><label>بذرة التجربة <input id="seed" type="number" min="0" max="2147483647" value="7" required></label></div>
+        <button id="apply" class="primary apply-button" disabled>تطبيق الدفاع في المحاكاة</button>
+        <div class="lifecycle-actions"><button id="rollback" class="quiet" disabled>تراجع عن الدفاع</button><button id="expire" class="quiet" disabled>إنهاء المدة</button></div>
+        <div class="clock-row"><span>وقت المحاكاة <strong id="clock">0s</strong></span><button id="advance" class="quiet small" disabled>+30 ثانية</button></div>
+        <p id="ttl-status" class="subtle">يتقدّم الوقت بأزرار المحاكاة فقط.</p>
+
+        <section class="verification" aria-labelledby="verification-title">
+          <div class="section-title"><span class="section-index">02</span><h2 id="verification-title">بوابة التحقق <bdi>QVA</bdi></h2><span id="verdict" class="verdict">بانتظار التجربة</span></div>
+          <ul id="policy-checks" class="policy-checks"></ul>
+          <p id="verification-reason" class="subtle" dir="auto"></p>
+          <div class="audit-summary"><div><strong id="legit-count">—</strong><span>اتصالات شرعية محفوظة في النموذج</span></div><div><strong id="blast-count">—</strong><span>أجهزة متأثرة وفق QVA</span></div></div>
+          <p class="subtle audit-footnote">الأول للحالة الحالية؛ الثاني للمقترح. هذه ليست قياسات QoS.</p>
+        </section>
+
+        <section class="inspector" aria-labelledby="inspector-title">
+          <div class="section-title"><span class="section-index">03</span><h2 id="inspector-title">فحص الجهاز</h2><bdi id="node-name">s3</bdi></div>
+          <dl id="node-details"></dl>
+          <div id="node-probe-actions" class="lifecycle-actions" hidden><button id="node-source" class="quiet small">مصدر الحزمة</button><button id="node-target" class="quiet small">وجهة الحزمة</button></div>
+          <p id="switch-rules-note" class="subtle"></p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="pipeline" aria-label="مراحل معالجة التجربة">
+      <div class="pipeline-step"><span>المُدخل</span><strong>تهديد افتراضي</strong><small>اختيار يدوي، لا كشف حي</small></div>
+      <span class="pipeline-arrow" aria-hidden="true">←</span>
+      <div class="pipeline-step"><span>النية</span><strong dir="ltr">MutationIntent</strong><small>استراتيجية وهدف ومدة</small></div>
+      <span class="pipeline-arrow" aria-hidden="true">←</span>
+      <div class="pipeline-step"><span>المترجم</span><strong>قواعد حتمية</strong><small id="pipeline-rules">من نموذج الشبكة</small></div>
+      <span class="pipeline-arrow" aria-hidden="true">←</span>
+      <div class="pipeline-step"><span>التحقق</span><strong dir="ltr">QVA</strong><small id="pipeline-qva">بدون LLM</small></div>
+      <span class="pipeline-arrow" aria-hidden="true">←</span>
+      <div class="pipeline-step"><span>النتيجة</span><strong id="pipeline-state">خط الأساس</strong><small>تنفيذ داخل النموذج فقط</small></div>
+    </section>
+
+    <details class="technical-panel" id="technical">
+      <summary>افهم ما حدث: النية، قواعد OpenFlow، والعناوين الافتراضية</summary>
+      <div class="technical-content"><section><h2>النية التي دخلت إلى المترجم</h2><pre id="intent-json" dir="ltr"></pre><h3>العناوين الافتراضية</h3><p id="vip-details" dir="auto"></p></section><section class="rules-section"><h2 id="rules-title">قواعد المقترح</h2><div class="table-scroll"><table><thead><tr><th>المحول</th><th>الأولوية</th><th>المطابقة</th><th>الإجراء</th></tr></thead><tbody id="rules-body" dir="ltr"></tbody></table></div><h3>خطة التراجع</h3><pre id="rollback-json" dir="ltr"></pre></section></div>
+    </details>
+    <footer>الطوبولوجيا ثابتة من <bdi>DEFAULT_MODEL</bdi>. التغيير هنا هو في قواعد التوجيه. لتجارب TCP والحزم الفعلية استخدم مختبر Mininet المنفصل.</footer>
+  </main>
+</body>
+</html>

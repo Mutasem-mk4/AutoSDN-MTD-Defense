@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoSDN-MTD | حالة المختبر الحي</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css"><script type="module" src="/live.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#live-status">انتقل إلى حالة الاتصال</a>
+  <header class="app-header">
+    <div class="identity" dir="ltr"><div><strong>AutoSDN<span>-MTD</span></strong><p dir="rtl">قراءة حالة المختبر الحي</p></div></div>
+    <nav class="header-actions" aria-label="وضع المختبر"><a href="/">المحاكاة التعليمية</a><span class="model-badge">حالة المتحكم · قراءة فقط</span></nav>
+  </header>
+  <div class="scope-note"><strong>مختبر معزول وتجريبي.</strong> تُجلب حالة الدفاع من المتحكم؛ الخريطة مرجعية ثابتة وليست اكتشافًا للروابط أو إثباتًا لمرور الحزم. لا تنفّذ هذه الصفحة تغييرات.</div>
+  <main>
+    <section class="live-toolbar" aria-labelledby="live-title">
+      <div><h1 id="live-title">حالة الدفاع المثبت</h1><p id="live-status" role="status" aria-live="polite">جارٍ الاتصال بالمتحكم…</p><p id="live-stamp" class="subtle">تحديث كل 5 ثوانٍ أثناء عرض الصفحة.</p></div>
+      <div class="header-actions"><button id="live-refresh">تحديث الآن</button><button id="live-export" disabled>تنزيل اللقطة</button></div>
+    </section>
+    <div id="live-data" hidden>
+      <div class="workspace">
+        <section class="network-pane" aria-label="الخريطة المرجعية">
+          <div class="pane-heading"><h2>خريطة الشبكة المرجعية</h2><span class="subtle">اختر محولًا لعرض قواعد دفاعه</span></div>
+          <div class="network-canvas"><svg id="network" viewBox="0 0 1060 700" role="group" aria-label="ثلاثة محولات وتسعة أجهزة من النموذج المرجعي"><g id="links"></g><g id="route"></g><g id="nodes"></g><g id="packet-marker" hidden aria-hidden="true"><circle r="12"/></g></svg></div>
+        </section>
+        <aside class="scenario-pane live-inspector"><h2 id="live-node">كل المحولات</h2><p id="live-summary"></p><p id="live-backend" class="subtle"></p><p>عدد القواعد هنا لقواعد الدفاع النشطة فقط؛ قواعد التوجيه الأساسية لا تُعدّ ضمنه.</p><p>الإيصال يثبت قراءة المتحكم للقواعد، ولا يقيس نجاح TCP أو جودة الخدمة.</p><button id="live-all">كل المحولات</button></aside>
+      </div>
+      <section class="technical-panel live-table"><h2>قواعد الدفاع المؤكدة في اللقطة</h2><p id="live-empty"></p><div class="table-scroll"><table><thead><tr><th>المحول</th><th>الاستراتيجية</th><th>المطابقة</th><th>الإجراء</th><th>الإيصال</th></tr></thead><tbody id="live-rules" dir="ltr"></tbody></table></div></section>
+    </div>
+    <p class="live-help">إذا لم يُجهّز الاتصال، شغّل الخادم مع ملف <bdi>--controller-config</bdi> الخاص. تُحفظ بيانات الدخول في الخادم ولا تُدخلها في المتصفح. عند تعذّر التحقق تُزال اللقطة السابقة من العرض.</p>
+  </main>
+</body>
+</html>

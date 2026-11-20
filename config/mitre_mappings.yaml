@@ -1,0 +1,154 @@
+# AutoSDN-MTD: MITRE ATT&CK Mapping & Reconnaissance Signatures
+# ================================================================
+# Maps adversarial network discovery activities to MITRE ATT&CK Enterprise Matrix (Discovery: TA0007).
+# Used by the Reconnaissance Detection Agent (RDA) and MTD Strategy Agent (MSA).
+
+framework: "MITRE ATT&CK"
+matrix: "Enterprise"
+version: "v14.1"
+
+reconnaissance_techniques:
+  tcp_port_scan:
+    technique_id: "T1046"
+    technique_name: "Network Service Discovery"
+    tactic_id: "TA0007"
+    tactic_name: "Discovery"
+    description: "Adversary attempts to enumerate active TCP listening services across a single target host or subnet using rapid 3-way handshakes."
+    telemetry_signals:
+      - source: "zeek"
+        log: "conn.log"
+        filter: "proto == 'tcp' && conn_state in ['S0', 'REJ', 'RSTO']"
+      - source: "suricata"
+        rule_class: "attempted-recon"
+        sid_patterns: [2000537, 2000538]
+    detection_heuristics:
+      distinct_dst_ports_threshold: 20
+      window_seconds: 10.0
+      failed_connection_ratio: 0.75
+    severity: "MEDIUM"
+    recommended_mtd_mutations:
+      - strategy: "virtual_port_hopping"
+        description: "Periodically remap target host listening ports to randomized ephemeral ports via SDN flow rewriting."
+      - strategy: "honeypot_redirect"
+        description: "Divert subsequent connection attempts from scanner IP to high-interaction honeypots."
+
+  syn_stealth_scan:
+    technique_id: "T1046"
+    technique_name: "Network Service Discovery"
+    subtechnique_id: "T1046.001"
+    tactic_id: "TA0007"
+    tactic_name: "Discovery"
+    description: "Telemetry shows repeated incomplete TCP handshakes across multiple destination ports."
+    telemetry_signals:
+      - source: "zeek"
+        log: "conn.log"
+        filter: "proto == 'tcp' && conn_state == 'S0' && orig_pkts > 0 && resp_pkts == 0"
+      - source: "suricata"
+        rule_class: "attempted-recon"
+        alert_signature: "ET SCAN Potential Nmap Half-Open SYN Scan"
+    detection_heuristics:
+      syn_rst_ratio_threshold: 0.80
+      min_syn_count: 15
+      window_seconds: 10.0
+    severity: "HIGH"
+    recommended_mtd_mutations:
+      - strategy: "ip_address_shuffling"
+        description: "Dynamically shuffle the virtual IP address of the target node in OpenFlow Table 0."
+      - strategy: "decoy_node_synthesis"
+        description: "Inject synthesized virtual decoys returning pseudo-random SYN-ACK responses to poison scanner intelligence."
+
+  udp_scan:
+    technique_id: "T1046"
+    technique_name: "Network Service Discovery"
+    tactic_id: "TA0007"
+    tactic_name: "Discovery"
+    description: "Adversary sends UDP datagrams to various ports, identifying closed ports via ICMP Port Unreachable responses and inferring open services."
+    telemetry_signals:
+      - source: "zeek"
+        log: "conn.log"
+        filter: "proto == 'udp' && conn_state == 'S0'"
+      - source: "zeek"
+        log: "weird.log"
+        name: "bad_UDP_checksum"
+      - source: "suricata"
+        alert_signature: "GPL SCAN UDP port scan detected"
+    detection_heuristics:
+      icmp_unreachable_ratio_threshold: 0.65
+      distinct_udp_ports_threshold: 15
+      window_seconds: 15.0
+    severity: "MEDIUM"
+    recommended_mtd_mutations:
+      - strategy: "rate_limit_icmp_unreachable"
+        description: "Install OpenFlow drops or meter bands on ICMP Type 3 Code 3 responses to blind the scanner."
+      - strategy: "decoy_port_emulation"
+        description: "Answer selected UDP probes with decoy payloads to obfuscate true services."
+
+  host_sweep:
+    technique_id: "T1046"
+    technique_name: "Network Service Discovery"
+    tactic_id: "TA0007"
+    tactic_name: "Discovery"
+    description: "Adversary iterates across an entire subnet (horizontal sweep) with ICMP echo, ARP probes, or common TCP ports to map live systems."
+    telemetry_signals:
+      - source: "zeek"
+        log: "notice.log"
+        note: "Scan::Address_Scan"
+      - source: "suricata"
+        rule_class: "attempted-recon"
+        alert_signature: "ET SCAN Suspicious Inbound Sweep"
+    detection_heuristics:
+      distinct_dst_ips_threshold: 8
+      window_seconds: 15.0
+      uniform_port_distribution: true
+    severity: "HIGH"
+    recommended_mtd_mutations:
+      - strategy: "subnet_address_space_randomization"
+        description: "Remap virtual subnet topology and active host virtual addresses (IP hopping) to render scanner sweep maps invalid."
+      - strategy: "ghost_host_injection"
+        description: "SDN controller responds to ARP and ICMP requests on unused IP spaces, creating an illusion of 100+ active phantom hosts."
+
+  slow_reconnaissance:
+    technique_id: "T1046"
+    technique_name: "Network Service Discovery"
+    tactic_id: "TA0007"
+    tactic_name: "Discovery"
+    description: "Telemetry shows infrequent connection attempts across multiple destination ports."
+    telemetry_signals:
+      - source: "zeek"
+        log: "conn.log"
+        filter: "conn_state in ['S0', 'REJ']"
+      - source: "time_series_aggregator"
+        metric: "sparse_probe_entropy"
+    detection_heuristics:
+      long_window_seconds: 300.0
+      low_frequency_count_min: 5
+      entropy_shift_threshold: 1.8
+    severity: "MEDIUM"
+    recommended_mtd_mutations:
+      - strategy: "proactive_periodic_ip_mutation"
+        description: "Trigger proactive IP shuffling at scheduled intervals shorter than the attacker's scan cycle."
+      - strategy: "jittered_delay_injection"
+        description: "Impose randomized micro-latencies on connection handshakes to corrupt attacker timing models."
+
+  service_enumeration:
+    technique_id: "T1046"
+    technique_name: "Network Service Discovery"
+    tactic_id: "TA0007"
+    tactic_name: "Discovery"
+    description: "Telemetry shows activity associated with identifying service and operating system versions."
+    telemetry_signals:
+      - source: "zeek"
+        log: "http.log"
+        filter: "method == 'HEAD' || method == 'OPTIONS'"
+      - source: "suricata"
+        alert_signature: "ET SCAN Version Detection Probe"
+    detection_heuristics:
+      banner_request_burst_threshold: 5
+      window_seconds: 10.0
+      protocol_fuzzing_detected: true
+    severity: "HIGH"
+    recommended_mtd_mutations:
+      - strategy: "banner_obfuscation_proxy"
+        description: "Rewrite application banner payloads and TLS fingerprints via Ryu OpenFlow payload mangling or proxy redirection."
+      - strategy: "honeypot_service_divert"
+        description: "Reroute detailed service probing sessions to emulated honeyd/cowrie service instances."
