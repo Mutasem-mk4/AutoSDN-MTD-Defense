@@ -4,6 +4,23 @@ AutoSDN-MTD explores moving target defense for software-defined networks. The RD
 
 The three defense strategies are decoy redirection, IP mutation, and path rerouting. Rule-based strategy selection runs locally. The optional LLM adapter produces an intent and leaves rule generation and verification to the deterministic components.
 
+## Quick start for the graduation team (Windows)
+
+1. Install [GNS3 All-in-One](https://docs.gns3.com/docs/getting-started/installation/windows) and [VMware Workstation](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion). Enable virtualization on the host if needed. The portable files were saved with GNS3 2.2.61; use that version for the initial team checks. The built-in GNS3 Ethernet switches and VPCS are supplied by the GNS3 installation.
+2. Download this repository using **Code → Download ZIP** and extract it, or clone it with Git.
+3. Open [the five-switch GNS3 project](network/Five-Switch-Topology.gns3project) using **File → Import portable project**. On Windows, `OPEN-GNS3.cmd` opens the same portable project in the installed GNS3 application. The network and switch configuration are included.
+4. For the Python simulation, double-click `SETUP.cmd` once. It finds or installs uv using Windows Package Manager and prepares a Python 3.12 virtual environment using [requirements.txt](requirements.txt). If Windows Package Manager is unavailable, install [uv](https://docs.astral.sh/uv/getting-started/installation/) manually, then retry.
+
+### GNS3 project files
+
+| File | Purpose |
+| --- | --- |
+| [Five-Switch-Topology.gns3project](network/Five-Switch-Topology.gns3project) | Five built-in Ethernet switches, 15 VPCS hosts and the saved port/VLAN configuration. |
+| [VMware-Connectivity.gns3project](network/VMware-Connectivity.gns3project) | The same switch layout, with three host connections represented by VMware interfaces. |
+| [Switch configuration reference](network/SWITCH-CONFIG.md) | Saved port numbers, VLANs and link endpoints for both files. |
+
+To open the VMware layout, import its portable file from GNS3 or run `OPEN-GNS3.cmd vmware` from a Windows terminal. The VMware project requires the separately prepared Ubuntu and Kali guests and locally configured VMware adapters. On the existing lab PC, the switch setup and the Kali-to-Ubuntu health response were checked. The Windows client path, operation on the three team laptops, and live OpenFlow control inside this GNS3 topology still need acceptance tests. Keep the legacy controller isolated in the lab. Guest disks and credentials are distributed separately through an authorized project channel.
+
 ## Project handoff
 
 - [Working instructions](AGENTS.md)
