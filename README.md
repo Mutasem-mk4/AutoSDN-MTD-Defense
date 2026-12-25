@@ -1,5 +1,16 @@
 # AutoSDN-MTD Defense
 
+## Codex onboarding
+
+رابط هالقسم هو نقطة البداية لتجهيز المشروع على لابتوب عضو الفريق. الهدف هو تنزيل نسخة محلية، تجهيز بيئة المشروع، وفتح شبكة GNS3 لفحص السويتشات والكونفيغ.
+
+1. Reuse the matching local checkout or clone `https://github.com/Mutasem-mk4/AutoSDN-MTD-Defense.git` into the team member's workspace. Read [AGENTS.md](AGENTS.md) from the repository root.
+2. Follow the [Windows quick start](#quick-start-for-the-graduation-team-windows). Use [SETUP.cmd](SETUP.cmd) to prepare Python and run the [local simulation](#run-the-local-simulation). Record the observed result.
+3. Use [OPEN-GNS3.cmd](OPEN-GNS3.cmd) for the [portable five-switch project](network/Five-Switch-Topology.gns3project). Check the five switch nodes against the [port and VLAN reference](network/SWITCH-CONFIG.md).
+4. For the VMware layout, check that Workstation, the local VMware adapters, and the authorized guest files are present. Report each missing prerequisite and distinguish the standalone GNS3 check from the live VMware check. Guest VM disks come from the team through a separate channel.
+
+The setup result should tell the team which checks ran successfully on this laptop and which still need attention.
+
 AutoSDN-MTD explores moving target defense for software-defined networks. The RDA detects suspicious activity from telemetry. The MSA proposes a `MutationIntent`, and a deterministic compiler translates it into OpenFlow rules. The QVA verifies the rules and their effect on protected resources and legitimate forwarding. The controller admits and applies approved changes, and the AEA records the outcome.
 
 The three defense strategies are decoy redirection, IP mutation, and path rerouting. Rule-based strategy selection runs locally. The optional LLM adapter produces an intent and leaves rule generation and verification to the deterministic components.
